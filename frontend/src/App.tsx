@@ -4,6 +4,7 @@ import { VideoFeed } from './components/VideoFeed';
 import ControlsOverlay from './components/ControlsOverlay';
 import { PluginControls } from './components/PluginControls';
 import { DrawingOverlay } from './components/DrawingOverlay';
+import { apiUrl } from './api';
 
 function App() {
   const {
@@ -24,7 +25,7 @@ function App() {
 
   return (
     <div className="relative w-screen h-screen bg-black">
-      <VideoFeed src="http://localhost:8000/mjpeg" />
+      <VideoFeed src={apiUrl("/mjpeg")} />
       <DrawingOverlay />
       <ControlsOverlay
         axes={axes}

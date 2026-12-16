@@ -1,6 +1,8 @@
+import { wsUrl } from '../api';
+
 export class WSClient {
   private ws: WebSocket;
-  constructor(url = "ws://localhost:8000/ws") {
+  constructor(url = wsUrl("/ws")) {
     this.ws = new WebSocket(url);
   }
   send(obj: unknown) {

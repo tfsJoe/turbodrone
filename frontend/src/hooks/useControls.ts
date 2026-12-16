@@ -1,4 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { API_BASE_URL, wsUrl } from "../api";
+
+// Browsers can disable gamepads on plain HTTP LAN pages. Keep keyboard/mouse usable.
+function readGamepads(): (Gamepad | null)[] {
+  try {
+    return typeof navigator.getGamepads === "function"
+      ? Array.from(navigator.getGamepads())
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 /* ─────────────────────────────────────────────────────────── */
 /*  Shared types                                               */
@@ -25,7 +37,6 @@ export type CameraTiltDirection = -1 | 0 | 1;
 /* ─────────────────────────────────────────────────────────── */
 
 export function useControls() {
-  const API_BASE_URL = "http://localhost:8000";
 
   /* ------- state refs (mutable) ------- */
   const axesRef = useRef<Axes>({ throttle: 0, yaw: 0, pitch: 0, roll: 0 });
@@ -41,7 +52,7 @@ export function useControls() {
 
   // Open WS once on mount, close on unmount
   useEffect(() => {
-    ws.current = new WebSocket("ws://localhost:8000/ws");
+    ws.current = new WebSocket(wsUrl("/ws"));
     return () => {
       ws.current?.close();
       ws.current = null;
@@ -118,7 +129,7 @@ export function useControls() {
   /* --------------- gamepad detection --------------- */
   useEffect(() => {
     const checkGamepad = () => {
-      const gamepads = navigator.getGamepads();
+      const gamepads = readGamepads();
       const hasGamepad = Array.from(gamepads).some(gp => gp !== null && gp.connected);
       
       // Only log when status changes
@@ -248,7 +259,7 @@ export function useControls() {
     };
 
     const poll = () => {
-      const gp = navigator.getGamepads()[0] as Gamepad | null;
+      const gp = readGamepads()[0] as Gamepad | null;
       if (gp) {
         /* Xbox-360 / Chrome mapping -------------------------------------
            Left  stick: axes[0] (X)  axes[1] (Y)

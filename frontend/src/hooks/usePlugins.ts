@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-// Assuming your backend runs on port 8000
-const API_BASE_URL = 'http://localhost:8000';
+import { API_BASE_URL } from '../api';
 
 interface PluginState {
   available: string[];
@@ -86,4 +85,4 @@ export function usePlugins() {
     error,
     togglePlugin,
   };
-} 
+}

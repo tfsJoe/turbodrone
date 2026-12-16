@@ -116,6 +116,24 @@ To control via a gaming controller, plug it in and move the sticks around for it
 Make sure to fly in a safe area, preferably outdoors with little wind. And note that the "Land" button _currently_ is more of an E-stop button that will stop the drone motors immediately.
 
 
+### Remote/LAN frontend deployments
+
+The frontend defaults to `http://localhost:8000` for the backend. To use another
+backend address, set `VITE_API_BASE_URL` when starting Vite or building:
+
+```bash
+VITE_API_BASE_URL=/api npm run build
+```
+
+A relative base such as `/api` uses the frontend's origin and requires a reverse
+proxy forwarding that path to the backend, including WebSocket upgrades.
+HTTP and video requests share this base; WebSocket URLs use `ws:` for HTTP and
+`wss:` for HTTPS. Changing the value requires rebuilding production assets.
+
+Some browsers restrict gamepad access over plain HTTP LAN connections. Keyboard
+and mouse controls remain available if the gamepad API is unavailable or denied;
+gamepads may still require HTTPS or localhost.
+
 ## Status
 Reconnection logic was solved recently.
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { wsUrl } from '../api';
 
-const OVERLAY_WS_URL = 'ws://localhost:8000/ws/overlays';
+const OVERLAY_WS_URL = wsUrl('/ws/overlays');
 
 export interface OverlayObject {
   type: 'rect';
