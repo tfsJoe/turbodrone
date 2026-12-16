@@ -39,11 +39,48 @@ export function useControls() {
   const pluginRunningRef = useRef<boolean>(false);
   const stoppedPluginOnceRef = useRef<boolean>(false);    // rate-limit stop calls per burst
 
-  // Open WS once on mount, close on unmount
+  // Reconnect after backend restarts and refresh the active drone's capabilities.
   useEffect(() => {
-    ws.current = new WebSocket("ws://localhost:8000/ws");
+    let disposed = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let socket: WebSocket | undefined;
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket("ws://localhost:8000/ws");
+      ws.current = socket;
+      socket.onopen = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/capabilities`);
+          if (!response.ok || disposed) return;
+          const data = await response.json();
+          if (disposed) return;
+          setDroneType(data?.drone_type ?? "unknown");
+          setCommandCapabilities({
+            takeoff: Boolean(data?.commands?.takeoff),
+            land: Boolean(data?.commands?.land),
+            estop: Boolean(data?.commands?.estop),
+            camera_tilt: Boolean(data?.commands?.camera_tilt),
+            camera_switch: Boolean(data?.commands?.camera_switch),
+            speed_control: Boolean(data?.commands?.speed_control),
+          });
+          window.dispatchEvent(new Event("drone:backend-connected"));
+        } catch {
+          // Capabilities are fetched again on the next connection.
+        }
+      };
+      socket.onclose = () => {
+        if (disposed) return;
+        ws.current = null;
+        setDroneType("disconnected");
+        retry = setTimeout(connect, 1000);
+      };
+      socket.onerror = () => socket?.close();
+    };
+    connect();
     return () => {
-      ws.current?.close();
+      disposed = true;
+      clearTimeout(retry);
+      socket?.close();
       ws.current = null;
     };
   }, []);
@@ -83,36 +120,6 @@ export function useControls() {
   const setMode = useCallback((m: ControlMode) => {
     modeRef.current = m;
     setModeSt(m);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchCapabilities = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/capabilities`);
-        if (!response.ok) return;
-        const data = await response.json();
-        if (cancelled) return;
-
-        setDroneType(data?.drone_type ?? "unknown");
-        setCommandCapabilities({
-          takeoff: Boolean(data?.commands?.takeoff),
-          land: Boolean(data?.commands?.land),
-          estop: Boolean(data?.commands?.estop),
-          camera_tilt: Boolean(data?.commands?.camera_tilt),
-          camera_switch: Boolean(data?.commands?.camera_switch),
-          speed_control: Boolean(data?.commands?.speed_control),
-        });
-      } catch {
-        // Keep optimistic defaults when the backend is temporarily unavailable.
-      }
-    };
-
-    fetchCapabilities();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   /* --------------- gamepad detection --------------- */
